@@ -3,7 +3,7 @@ package com.example.toolkit;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
+import android.widget.CheckBox;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -11,36 +11,50 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
 
-public class TasksAdapter extends RecyclerView.Adapter<TasksAdapter.VH> {
-    List<String> list;
-    public TasksAdapter(List<String> list) { this.list = list; }
+public class TasksAdapter extends RecyclerView.Adapter<TasksAdapter.ViewHolder> {
+
+    private List<TasksActivity.Task> mTaskList;
+
+    public TasksAdapter(List<TasksActivity.Task> taskList) {
+        mTaskList = taskList;
+    }
+
     @NonNull
     @Override
-    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.tasks_item, parent, false);
-        return new VH(v);
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.task_item, parent, false);
+        return new ViewHolder(view);
     }
+
     @Override
-    public void onBindViewHolder(@NonNull VH holder, int position) {
-        holder.text.setText(list.get(position));
-        holder.del.setOnClickListener(v -> {
-            int pos = holder.getAdapterPosition();
-            if (pos >= 0) {
-                list.remove(pos);
-                notifyItemRemoved(pos);
-            }
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        TasksActivity.Task task = mTaskList.get(position);
+        holder.taskTitle.setText(task.getTitle());
+        holder.taskCheckbox.setChecked(task.isCompleted());
+
+        holder.taskCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            task.setCompleted(isChecked);
         });
     }
-    @Override
-    public int getItemCount() { return list.size(); }
 
-    static class VH extends RecyclerView.ViewHolder {
-        TextView text;
-        ImageButton del;
-        VH(@NonNull View itemView) {
+    @Override
+    public int getItemCount() {
+        return mTaskList.size();
+    }
+
+    public void deleteItem(int position) {
+        mTaskList.remove(position);
+        notifyItemRemoved(position);
+    }
+
+    public static class ViewHolder extends RecyclerView.ViewHolder {
+        public TextView taskTitle;
+        public CheckBox taskCheckbox;
+
+        public ViewHolder(View itemView) {
             super(itemView);
-            text = itemView.findViewById(R.id.task_text);
-            del = itemView.findViewById(R.id.task_delete);
+            taskTitle = itemView.findViewById(R.id.task_title);
+            taskCheckbox = itemView.findViewById(R.id.task_checkbox);
         }
     }
 }

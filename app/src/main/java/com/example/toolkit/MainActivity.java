@@ -3,13 +3,16 @@ package com.example.toolkit;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.appbar.CollapsingToolbarLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,12 +26,23 @@ public class MainActivity extends AppCompatActivity implements AppAdapter.OnItem
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Edge-to-edge helper from your original
         setContentView(R.layout.activity_main);
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+
+        CollapsingToolbarLayout collapsingToolbar = findViewById(R.id.collapsing_toolbar);
+        collapsingToolbar.setTitle("Toolkit");
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
+        });
+
+        findViewById(R.id.fab).setOnClickListener(v -> {
+            // Example action
+            Toast.makeText(MainActivity.this, "FAB Clicked", Toast.LENGTH_SHORT).show();
         });
 
         recyclerView = findViewById(R.id.recycler);
@@ -41,6 +55,7 @@ public class MainActivity extends AppCompatActivity implements AppAdapter.OnItem
         items.add(new AppItem("Habit Tracker", "Track daily habits", HabitActivity.class));
         items.add(new AppItem("Quiz", "Take a quick quiz", QuizActivity.class));
         items.add(new AppItem("Calculator", "Simple calculator", CalculatorActivity.class));
+        items.add(new AppItem("Flashlight", "Turn on your phone's flashlight", FlashlightActivity.class));
 
         adapter = new AppAdapter(items, this);
         recyclerView.setLayoutManager(new GridLayoutManager(this, 2));

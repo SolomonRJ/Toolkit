@@ -4,12 +4,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
-public class CalculatorActivity extends AppCompatActivity {
+public class CalculatorActivity extends AppCompatActivity implements View.OnClickListener {
 
-    private EditText display;
+    private TextView display;
     private StringBuilder input = new StringBuilder();
 
     @Override
@@ -19,86 +19,137 @@ public class CalculatorActivity extends AppCompatActivity {
 
         display = findViewById(R.id.display);
 
-        int[] numberButtons = {
-                R.id.btn0, R.id.btn1, R.id.btn2, R.id.btn3,
-                R.id.btn4, R.id.btn5, R.id.btn6, R.id.btn7,
-                R.id.btn8, R.id.btn9
-        };
+        // Set listeners for all buttons
+        findViewById(R.id.btn0).setOnClickListener(this);
+        findViewById(R.id.btn1).setOnClickListener(this);
+        findViewById(R.id.btn2).setOnClickListener(this);
+        findViewById(R.id.btn3).setOnClickListener(this);
+        findViewById(R.id.btn4).setOnClickListener(this);
+        findViewById(R.id.btn5).setOnClickListener(this);
+        findViewById(R.id.btn6).setOnClickListener(this);
+        findViewById(R.id.btn7).setOnClickListener(this);
+        findViewById(R.id.btn8).setOnClickListener(this);
+        findViewById(R.id.btn9).setOnClickListener(this);
 
-        int[] operatorButtons = {
-                R.id.btnAdd, R.id.btnSub, R.id.btnMul, R.id.btnDiv
-        };
+        findViewById(R.id.btn_add).setOnClickListener(this);
+        findViewById(R.id.btn_subtract).setOnClickListener(this);
+        findViewById(R.id.btn_multiply).setOnClickListener(this);
+        findViewById(R.id.btn_divide).setOnClickListener(this);
+        findViewById(R.id.btn_dot).setOnClickListener(this);
 
-        // Number button clicks
-        View.OnClickListener numberClickListener = v -> {
-            Button b = (Button) v;
-            input.append(b.getText());
-            display.setText(input.toString());
-        };
-
-        for (int id : numberButtons) {
-            findViewById(id).setOnClickListener(numberClickListener);
-        }
-
-        // Operator button clicks
-        View.OnClickListener operatorClickListener = v -> {
-            Button b = (Button) v;
-            input.append(" ").append(b.getText()).append(" ");
-            display.setText(input.toString());
-        };
-
-        for (int id : operatorButtons) {
-            findViewById(id).setOnClickListener(operatorClickListener);
-        }
-
-        // Clear button
-        findViewById(R.id.btnClear).setOnClickListener(v -> {
-            input.setLength(0);
-            display.setText("");
-        });
-
-        // Equals button
-        findViewById(R.id.btnEqual).setOnClickListener(v -> {
-            try {
-                String expression = input.toString();
-                double result = evaluate(expression);
-                display.setText(String.valueOf(result));
-                input.setLength(0);
-                input.append(result);
-            } catch (Exception e) {
-                Toast.makeText(this, "Invalid Expression", Toast.LENGTH_SHORT).show();
-            }
-        });
+        findViewById(R.id.btn_clear).setOnClickListener(this);
+        findViewById(R.id.btn_backspace).setOnClickListener(this);
+        findViewById(R.id.btn_equals).setOnClickListener(this);
     }
 
-    // Simple expression evaluator (supports +, -, *, /)
-    private double evaluate(String expr) {
-        expr = expr.replaceAll("\\s+", "");
-        char[] arr = expr.toCharArray();
-        double num = 0, lastNum = 0, result = 0;
-        char op = '+';
+    @Override
+    public void onClick(View v) {
+        int id = v.getId();
+        if (id == R.id.btn_equals) {
+            evaluateExpression();
+        } else if (id == R.id.btn_clear) {
+            clearInput();
+        } else if (id == R.id.btn_backspace) {
+            backspace();
+        } else {
+            String buttonText = ((Button) v).getText().toString();
+            appendToInput(buttonText);
+        }
+    }
 
-        for (int i = 0; i < arr.length; i++) {
-            char c = arr[i];
-            if (Character.isDigit(c) || c == '.') {
-                StringBuilder sb = new StringBuilder();
-                while (i < arr.length && (Character.isDigit(arr[i]) || arr[i] == '.')) {
-                    sb.append(arr[i++]);
-                }
-                i--;
-                num = Double.parseDouble(sb.toString());
+    private void appendToInput(String text) {
+        input.append(text);
+        display.setText(input.toString());
+    }
 
-                switch (op) {
-                    case '+': result += lastNum; lastNum = num; break;
-                    case '-': result += lastNum; lastNum = -num; break;
-                    case '*': lastNum = lastNum * num; break;
-                    case '/': lastNum = lastNum / num; break;
-                }
+    private void clearInput() {
+        input.setLength(0);
+        display.setText("0");
+    }
+
+    private void backspace() {
+        if (input.length() > 0) {
+            input.deleteCharAt(input.length() - 1);
+            if (input.length() == 0) {
+                display.setText("0");
             } else {
-                op = c;
+                display.setText(input.toString());
             }
         }
-        result += lastNum;
-        return result;
+    }
+
+    private void evaluateExpression() {
+        try {
+            double result = eval(input.toString());
+            display.setText(String.valueOf(result));
+            input.setLength(0);
+            input.append(result);
+        } catch (Exception e) {
+            Toast.makeText(this, "Invalid Expression", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // A more robust evaluation method
+    public static double eval(final String str) {
+        return new Object() {
+            int pos = -1, ch;
+
+            void nextChar() {
+                ch = (++pos < str.length()) ? str.charAt(pos) : -1;
+            }
+
+            boolean eat(int charToEat) {
+                while (ch == ' ') nextChar();
+                if (ch == charToEat) {
+                    nextChar();
+                    return true;
+                }
+                return false;
+            }
+
+            double parse() {
+                nextChar();
+                double x = parseExpression();
+                if (pos < str.length()) throw new RuntimeException("Unexpected: " + (char)ch);
+                return x;
+            }
+
+            double parseExpression() {
+                double x = parseTerm();
+                for (;;) {
+                    if      (eat('+')) x += parseTerm(); // addition
+                    else if (eat('-')) x -= parseTerm(); // subtraction
+                    else return x;
+                }
+            }
+
+            double parseTerm() {
+                double x = parseFactor();
+                for (;;) {
+                    if      (eat('*')) x *= parseFactor(); // multiplication
+                    else if (eat('/')) x /= parseFactor(); // division
+                    else return x;
+                }
+            }
+
+            double parseFactor() {
+                if (eat('+')) return parseFactor(); // unary plus
+                if (eat('-')) return -parseFactor(); // unary minus
+
+                double x;
+                int startPos = this.pos;
+                if (eat('(')) { // parentheses
+                    x = parseExpression();
+                    eat(')');
+                } else if ((ch >= '0' && ch <= '9') || ch == '.') { // numbers
+                    while ((ch >= '0' && ch <= '9') || ch == '.') nextChar();
+                    x = Double.parseDouble(str.substring(startPos, this.pos));
+                } else {
+                    throw new RuntimeException("Unexpected: " + (char)ch);
+                }
+
+                return x;
+            }
+        }.parse();
     }
 }
